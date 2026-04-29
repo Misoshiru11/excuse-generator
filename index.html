@@ -1,3 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>退室言い訳ジェネレーター</title>
+</head>
+<body>
+    <h1>退室言い訳ジェネレーター</h1>
+    
+    <h3>ルーレットのモード</h3>
+    <select id="modeSelect">
+        <option value="all">すべて混ぜるカオスモード</option>
+        <option value="default">デフォルト設定のみ</option>
+        <option value="user">ユーザー追加分のみ</option>
+    </select>
+    <br><br>
+
+    <button onclick="getExcuse()">言い訳を生成する！</button>
+    <h2 id="result" style="color: #ff5722;"></h2>
+
+    <hr>
+
+    <h3>新しいネタを追加する（単語だけ入れてね！）</h3>
+    <select id="category">
+        <option value="where">どこ [で] (Where)</option>
+        <option value="who">誰 [が] (Who)</option>
+        <option value="what">何 [を] (What)</option>
+        <option value="action">どうした [ので] (Action)</option>
+    </select>
+    <input type="text" id="newWord" placeholder="例：社長、スマホ、食べた">
+    <button onclick="addWord()">追加する</button>
+    <p id="addResult" style="color: green;"></p>
+
 <script>
         async function getExcuse() {
             const mode = document.getElementById("modeSelect").value;
@@ -32,3 +65,5 @@
             document.getElementById("newWord").value = "";
         }
     </script>
+</body>
+</html>
