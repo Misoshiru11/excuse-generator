@@ -2,6 +2,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import sqlite3
+# ★追加：ファイルを読み込んで返すための機能をインポート
+from fastapi.responses import FileResponse 
 
 app = FastAPI()
 
@@ -18,22 +20,23 @@ class WordData(BaseModel):
     word: str
 
 def get_random_word(category_name, source_type):
+    # （...今のコードのまま...）
     conn = sqlite3.connect("excuses.db")
     cursor = conn.cursor()
-    
     if source_type == "all":
         cursor.execute("SELECT word FROM words WHERE category = ? ORDER BY RANDOM() LIMIT 1", (category_name,))
     else:
         cursor.execute("SELECT word FROM words WHERE category = ? AND source = ? ORDER BY RANDOM() LIMIT 1", (category_name, source_type))
-        
     result = cursor.fetchone()
     conn.close()
-    
     return result[0] if result else "（？？？）"
 
+# ★変更：トップページ（/）にアクセスされたら、文字ではなく index.html を表示する
 @app.get("/")
 def read_root():
-    return {"message": "退室言い訳ジェネレーターAPIへようこそ！"}
+    return FileResponse("index.html")
+
+# （...以下の /excuse や /add は今のコードのまま...）
 
 @app.get("/excuse")
 def generate_excuse(source_type: str = "all"):
