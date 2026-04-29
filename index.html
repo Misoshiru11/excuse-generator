@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>退室言い訳ジェネレーター</title>
+</head>
+<body>
+    <h1>退室言い訳ジェネレーター</h1>
+    
+    <h3>ルーレットのモード</h3>
+    <select id="modeSelect">
+        <option value="all">すべて混ぜるカオスモード</option>
+        <option value="default">デフォルト設定のみ</option>
+        <option value="user">ユーザー追加分のみ</option>
+    </select>
+    <br><br>
+
+    <button onclick="getExcuse()">言い訳を生成する！</button>
+    <h2 id="result" style="color: #ff5722;"></h2>
+
+    <hr>
+
+    <h3>新しいネタを追加する（単語だけ入れてね！）</h3>
+    <select id="category">
+        <option value="where">どこ [で] (Where)</option>
+        <option value="who">誰 [が] (Who)</option>
+        <option value="what">何 [を] (What)</option>
+        <option value="action">どうした [ので] (Action)</option>
+    </select>
+    <input type="text" id="newWord" placeholder="例：社長、スマホ、食べた">
+    <button onclick="addWord()">追加する</button>
+    <p id="addResult" style="color: green;"></p>
+
+    <script>
+        async function getExcuse() {
+            const mode = document.getElementById("modeSelect").value;
+            const response = await fetch(`http://127.0.0.1:8000/excuse?source_type=${mode}`);
+            const data = await response.json();
+            
+            document.getElementById("result").innerText = data.excuse;
+        }
+
+        async function addWord() {
+            const category = document.getElementById("category").value;
+            const word = document.getElementById("newWord").value;
+
+            if (word === "") {
+                alert("単語を入力してください！");
+                return;
+            }
+
+            const response = await fetch("http://127.0.0.1:8000/add", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ category: category, word: word })
+            });
+
+            const data = await response.json();
+            
+            document.getElementById("addResult").innerText = data.message;
+            document.getElementById("newWord").value = "";
+        }
+    </script>
+</body>
+</html>

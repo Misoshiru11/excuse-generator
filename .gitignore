@@ -1,0 +1,12 @@
+# Pythonが実行時に自動で作るキャッシュ（翻訳）ファイル
+__pycache__/
+*.pyc
+
+# MacやWindowsが自動で作る隠しシステムファイル
+.DS_Store
+Thumbs.db
+
+# 仮想環境を使っている場合（今回は使っていないかもしれませんが念のため）
+venv/
+.venv/
+env/
