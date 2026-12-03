@@ -32,10 +32,3 @@
 * **Frontend:** HTML / JavaScript
 * **Infrastructure:** Render
 * **Version Control:** Git / GitHub
-
-## 🚀 ローカルでの動かし方 (Getting Started)
-
-1. リポジトリをクローンします
-   ```bash
-   git clone [https://github.com/あなたのユーザー名/リポジトリ名.git](https://github.com/あなたのユーザー名/リポジトリ名.git)
-   cd リポジトリ名
