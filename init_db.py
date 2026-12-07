@@ -6,15 +6,23 @@ cursor = conn.cursor()
 cursor.execute('DROP TABLE IF EXISTS words')
 
 cursor.execute('''
-    CREATE TABLE words (
+    CREATE TABLE IF NOT EXISTS words (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        category TEXT,
-        word TEXT,
-        source TEXT 
+        category TEXT NOT NULL,
+        word TEXT NOT NULL,
+        source TEXT NOT NULL,
+        UNIQUE(category, word, source)
     )
 ''')
+try:
+    conn.execute(
+        "INSERT INTO words (category, word, source) VALUES (?, ?, ?)",
+        (data.category, clean_word, "user"),
+        )
+    conn.commit()
+except sqlite3.IntegrityError:
+    raise HTTPException(status_code=409, detail="この単語はすでに登録されているよ！")
 
-# ★変更：助詞を外した単語だけのデータに変更。さらに「action（何をした）」を追加！
 initial_data = [
     ("where", "自宅のトイレ", "default"), 
     ("where", "宇宙空間", "default"), 

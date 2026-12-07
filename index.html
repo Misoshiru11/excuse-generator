@@ -1,69 +1,170 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-theme="light">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>退室言い訳ジェネレーター</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+    <style>
+        .excuse-output {
+            color: #ff5722;
+            min-height: 2.5rem;
+            margin-top: 1rem;
+        }
+        .feedback-success {
+            color: #2e7d32;
+            font-weight: bold;
+        }
+        .feedback-error {
+            color: #c62828;
+            font-weight: bold;
+        }
+    </style>
 </head>
 <body>
-    <h1>退室言い訳ジェネレーター</h1>
-    
-    <h3>ルーレットのモード</h3>
-    <select id="modeSelect">
-        <option value="all">すべて混ぜるカオスモード</option>
-        <option value="default">デフォルト設定のみ</option>
-        <option value="user">ユーザー追加分のみ</option>
-    </select>
-    <br><br>
+    <main class="container">
+        <h1>退室言い訳ジェネレーター</h1>
 
-    <button onclick="getExcuse()">言い訳を生成する！</button>
-    <h2 id="result" style="color: #ff5722;"></h2>
+        <!-- 言い訳生成セクション -->
+        <section>
+            <label for="modeSelect"><strong>ルーレットのモード</strong></label>
+            <select id="modeSelect">
+                <option value="all">すべて混ぜるカオスモード</option>
+                <option value="default">デフォルト設定のみ</option>
+                <option value="user">ユーザー追加分のみ</option>
+            </select>
 
-    <hr>
+            <button id="generateBtn" type="button">言い訳を生成する！</button>
+            <h2 id="excuseResult" class="excuse-output" aria-live="polite"></h2>
+        </section>
 
-    <h3>新しいネタを追加する（単語だけ入れてね！）</h3>
-    <select id="category">
-        <option value="where">どこ [で] (Where)</option>
-        <option value="who">誰 [が] (Who)</option>
-        <option value="what">何 [を] (What)</option>
-        <option value="action">どうした [ので] (Action)</option>
-    </select>
-    <input type="text" id="newWord" placeholder="例：社長、スマホ、食べた">
-    <button onclick="addWord()">追加する</button>
-    <p id="addResult" style="color: green;"></p>
+        <hr>
 
-<script>
-        async function getExcuse() {
-            const mode = document.getElementById("modeSelect").value;
-            // ★変更： http://127.0.0.1:8000 を消して、 /excuse から始める
-            const response = await fetch(`/excuse?source_type=${mode}`);
-            const data = await response.json();
-            
-            document.getElementById("result").innerText = data.excuse;
+        <!-- 新規単語登録セクション -->
+        <section>
+            <h3>新しいネタを追加する（1〜30文字）</h3>
+            <form id="addWordForm">
+                <label for="categorySelect">カテゴリ</label>
+                <select id="categorySelect">
+                    <option value="where">どこ [で] (Where)</option>
+                    <option value="who">誰 [が] (Who)</option>
+                    <option value="what">何 [を] (What)</option>
+                    <option value="action">どうした [ので] (Action)</option>
+                </select>
+
+                <label for="newWordInput">単語</label>
+                <input
+                    type="text"
+                    id="newWordInput"
+                    maxlength="30"
+                    placeholder="例：社長、スマホ、食べた"
+                    required
+                >
+
+                <button id="submitWordBtn" type="submit">追加する</button>
+            </form>
+            <p id="addFeedback" role="status"></p>
+        </section>
+    </main>
+
+    <script>
+        // DOM要素の参照をまとめて管理
+        const elements = {
+            modeSelect: document.getElementById("modeSelect"),
+            generateBtn: document.getElementById("generateBtn"),
+            excuseResult: document.getElementById("excuseResult"),
+            addWordForm: document.getElementById("addWordForm"),
+            categorySelect: document.getElementById("categorySelect"),
+            newWordInput: document.getElementById("newWordInput"),
+            submitWordBtn: document.getElementById("submitWordBtn"),
+            addFeedback: document.getElementById("addFeedback"),
+        };
+
+        /**
+         * ボタンの連打防止とローディング表示を切り替える
+         */
+        function setButtonLoading(button, isLoading) {
+            button.disabled = isLoading;
+            button.setAttribute("aria-busy", String(isLoading));
         }
 
-        async function addWord() {
-            const category = document.getElementById("category").value;
-            const word = document.getElementById("newWord").value;
+        /**
+         * 追加結果のメッセージと文字色を表示する
+         */
+        function showFeedback(message, isError = false) {
+            elements.addFeedback.innerText = message;
+            elements.addFeedback.className = isError ? "feedback-error" : "feedback-success";
+        }
 
-            if (word === "") {
-                alert("単語を入力してください！");
+        /**
+         * サーバーからランダムな言い訳を取得して表示する
+         */
+        async function handleGenerateExcuse() {
+            const mode = elements.modeSelect.value;
+            setButtonLoading(elements.generateBtn, true);
+
+            try {
+                const response = await fetch(`/excuse?source_type=${encodeURIComponent(mode)}`);
+                if (!response.ok) {
+                    throw new Error("言い訳の取得に失敗しました。");
+                }
+
+                const data = await response.json();
+                elements.excuseResult.innerText = data.excuse;
+            } catch (error) {
+                elements.excuseResult.innerText = "通信エラーが発生しました。再度お試しください。";
+            } finally {
+                setButtonLoading(elements.generateBtn, false);
+            }
+        }
+
+        /**
+         * 新しい単語をサーバーへ送信して登録する
+         */
+        async function handleAddWord(event) {
+            event.preventDefault();
+
+            const category = elements.categorySelect.value;
+            const trimmedWord = elements.newWordInput.value.trim();
+
+            if (trimmedWord === "") {
+                showFeedback("空白以外の文字を入力してください！", true);
                 return;
             }
 
-            // ★変更： http://127.0.0.1:8000 を消して、 /add から始める
-            const response = await fetch("/add", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({ category: category, word: word })
-            });
+            setButtonLoading(elements.submitWordBtn, true);
+            showFeedback("");
 
-            const data = await response.json();
-            
-            document.getElementById("addResult").innerText = data.message;
-            document.getElementById("newWord").value = "";
+            try {
+                const response = await fetch("/add", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ category, word: trimmedWord }),
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    // 422（文字数・形式エラー）か、409（重複）・429（連投制限）かでメッセージを出し分け
+                    const errorMessage = response.status === 422
+                        ? "1〜30文字以内で正しい単語を入力してください。"
+                        : (data.detail || "登録に失敗しました。");
+                    showFeedback(errorMessage, true);
+                    return;
+                }
+
+                showFeedback(data.message, false);
+                elements.newWordInput.value = "";
+            } catch (error) {
+                showFeedback("通信エラーが発生しました。ネットワークを確認してください。", true);
+            } finally {
+                setButtonLoading(elements.submitWordBtn, false);
+            }
         }
+
+        // イベントリスナーの登録
+        elements.generateBtn.addEventListener("click", handleGenerateExcuse);
+        elements.addWordForm.addEventListener("submit", handleAddWord);
     </script>
 </body>
 </html>
